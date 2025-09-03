@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>İyi ki doğdun</title>
+  <style>
+    :root{--bg:#0b1020;--card:#0f1724;--accent:#ff6b9f}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#071023 0%, #081226 60%);color:#fff}
+    .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .card{width:100%;max-width:760px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));border-radius:16px;padding:36px;box-shadow:0 8px 40px rgba(2,6,23,0.6);position:relative;overflow:hidden}
+    h1{font-size:34px;margin:0 0 8px 0;text-align:center}
+    p.lead{text-align:center;margin:0 0 18px 0;opacity:.95}
+    .message{min-height:84px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:12px 18px;border-radius:12px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter: blur(4px)}
+    .controls{display:flex;gap:12px;justify-content:center;margin-top:18px}
+    button{background:var(--accent);border:none;padding:10px 16px;border-radius:10px;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(255,107,159,0.14)}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    footer{margin-top:14px;text-align:center;opacity:.7;font-size:13px}
+
+    /* confetti pieces (açılışta) */
+    .confetti-piece{position:absolute;width:10px;height:14px;opacity:0;will-change:transform,opacity}
+    @keyframes confetti-fall{0%{transform:translateY(-30vh) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(360deg);opacity:1}}
+
+    /* small sparkle when messages change */
+    .spark{position:absolute;left:50%;top:20px;transform:translateX(-50%);font-size:20px;opacity:0;transition:opacity .6s}
+    .spark.show{opacity:1}
+
+    /* redirect overlay (kısa gösterim) */
+    #redirectOverlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);z-index:9999;visibility:hidden;opacity:0;transition:opacity .3s, visibility .3s}
+    #redirectOverlay.show{visibility:visible;opacity:1}
+    #redirectOverlay .box{background:#0f1220;padding:28px;border-radius:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+    .bigHeart{font-size:42px}
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div class="card" id="card">
+      <div id="confettiRoot"></div>
+
+      <h1 id="title">İyi ki doğdun 💫</h1>
+      <p class="lead">Bugün senin için küçük bir sürpriz hazırladım.</p>
+
+      <div class="message" id="message">Merhaba! Butona bas, sana farklı sürpriz mesajlar göstereyim.</div>
+      <div class="controls">
+        <button id="nextBtn">Yeni Mesaj</button>
+        <button id="restartBtn" class="secondary">Baştan</button>
+      </div>
+      <div class="spark" id="spark">✨</div>
+      <footer>Bu site doğum gününe özel.</footer>
+    </div>
+  </div>
+
+  <!-- kısa overlay gösterimi (son mesajdan önce veya yönlendirme öncesi) -->
+  <div id="redirectOverlay" aria-hidden="true">
+    <div class="box">
+      <div class="bigHeart">❤️</div>
+      <div style="margin-top:8px">Buda sana kalbim 🥺</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Konfigürasyon ----------
+    const titleText = 'İyi ki doğdun ❤️';
+    const messages = [
+      'Seninle tanışmak hayatımın en güzel sürprizlerinden biri.',
+      'Her zaman yanında olacağım, bir sözüm var: seni önemsiyorum.',
+      'Nice mutlu, sağlıklı yıllara... Bugün senin günün!'
+    ];
+    const REDIRECT_ROUTE = '/kalp'; // Flask kullanıyorsan /kalp; eğer doğrudan dosya açıyorsan 'kalp.html'
+    const REDIRECT_DELAY_MS = 900; // son mesajdan sonra bekleme süresi
+    // -----------------------------------
+
+    const titleEl = document.getElementById('title');
+    const msgEl = document.getElementById('message');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const spark = document.getElementById('spark');
+    const redirectOverlay = document.getElementById('redirectOverlay');
+    const confettiRoot = document.getElementById('confettiRoot');
+
+    titleEl.textContent = titleText;
+
+    let idx = -1;
+
+    function flashSpark(){
+      spark.classList.add('show');
+      setTimeout(()=> spark.classList.remove('show'),700);
+    }
+
+    function showNext(){
+      idx++;
+      if(idx < messages.length){
+        // prefix:
+        const prefix = (idx === messages.length - 1) ? 'Sonuncu mesajım: ' : 'Bir mesajım daha: ';
+        msgEl.textContent = prefix + messages[idx];
+        flashSpark();
+        // eğer son mesajsa direkt yönlendir
+        if(idx === messages.length - 1){
+          // küçük overlay göster (isteğe bağlı)
+          redirectOverlay.classList.add('show');
+          setTimeout(()=> {
+            // fade overlay a bit then redirect
+            redirectOverlay.classList.remove('show');
+            setTimeout(()=> {
+              // yönlendir
+              window.location.href = REDIRECT_ROUTE;
+            }, 200);
+          }, REDIRECT_DELAY_MS);
+        }
+      } else {
+        // tekrar başa sar (normal davranış)
+        idx = -1;
+        msgEl.textContent = 'Butona bas, tekrar mesaj gösteririm.';
+      }
+    }
+
+    nextBtn.addEventListener('click', showNext);
+    restartBtn.addEventListener('click', ()=> {
+      idx = -1;
+      msgEl.textContent = 'Butona bas, tekrar mesaj gösteririm.';
+      // gizle overlay eğer açıksa
+      redirectOverlay.classList.remove('show');
+    });
+
+    // Basit açılış konfeti (dekoratif)
+    function makeConfetti(){
+      const colors = ['#ff6b9f','#ffd166','#8bd3dd','#b39cff','#ff9f43'];
+      const count = 40;
+      for(let i=0;i<count;i++){
+        const e = document.createElement('div');
+        e.className = 'confetti-piece';
+        const w = 8 + Math.random()*12;
+        e.style.width = w+'px';
+        e.style.height = (w+4)+'px';
+        e.style.background = colors[Math.floor(Math.random()*colors.length)];
+        e.style.left = Math.random()*100 + '%';
+        e.style.top = (-10 - Math.random()*20) + 'vh';
+        e.style.transform = `rotate(${Math.random()*360}deg)`;
+        const delay = Math.random()*1;
+        const dur = 2.4 + Math.random()*1.2;
+        e.style.animation = `confetti-fall ${dur}s ${delay}s linear forwards`;
+        e.style.opacity = 1;
+        confettiRoot.appendChild(e);
+      }
+      setTimeout(()=>{ confettiRoot.innerHTML=''; },3800);
+    }
+    window.addEventListener('load', ()=>{ makeConfetti(); setTimeout(()=>{ msgEl.textContent='Butona bas, seni sevdiğim şeyleri söyleyeyim.' }, 1000) });
+  </script>
+</body>
+</html>
