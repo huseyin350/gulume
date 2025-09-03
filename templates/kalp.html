@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kalp — İyi ki Doğdun</title>
+<style>
+  :root{--bg:#000;--red:#e2053a;--red-dark:#9a0028;--neon-outer:rgba(255,40,120,0.16)}
+  html,body{height:100%;margin:0;background:var(--bg);color:#fff;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+  .wrap{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:16px;box-sizing:border-box}
+  /* heart container pushed slightly to the right */
+  .heart-row{width:100%;max-width:1200px;display:flex;align-items:center;justify-content:center}
+  .heart-box{width:80vmin;height:80vmin;display:grid;place-items:center;position:relative;transform:translateX(8vmin)}
+
+  svg{width:100%;height:100%;display:block}
+
+  /* outline strokes (pencil-like) */
+  .stroke{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .s0{stroke:var(--red-dark);stroke-width:14;opacity:0.95}
+  .s1{stroke:var(--red);stroke-width:12;opacity:0.98}
+  .s2{stroke:#ff8fb0;stroke-width:10;opacity:0.85}
+
+  /* long draw animation (10s) */
+  .draw{stroke-dasharray:3000;stroke-dashoffset:3000;animation:drawAnim 10s linear forwards}
+  @keyframes drawAnim{to{stroke-dashoffset:0}}
+
+  /* clean fill (neat red fill) revealed with mask */
+  .fillPath{fill:url(#g1);opacity:0;transform-origin:center;transform:scale(0.98);transition:opacity .6s ease, transform .9s cubic-bezier(.2,.9,.2,1)}
+  .fillPath.show{opacity:1;transform:scale(1)}
+
+  /* neon outline (glow effect) */
+  .neonStroke{fill:none;stroke:rgba(255,40,120,0.9);stroke-width:12;filter:blur(6px);opacity:0;mix-blend-mode:screen}
+  .neonStroke.on{animation:neonPulse 1200ms ease-in-out infinite}
+  @keyframes neonPulse{0%{opacity:0.15;filter:blur(4px);stroke-width:10}50%{opacity:0.8;filter:blur(10px);stroke-width:14}100%{opacity:0.15;filter:blur(4px);stroke-width:10}}
+
+  /* star pops */
+  .star{position:absolute;width:14px;height:14px;background:radial-gradient(circle at 35% 30%, #fff, rgba(255,255,255,0.95) 20%, rgba(255,200,220,0.14) 55%);border-radius:50%;box-shadow:0 0 22px rgba(255,120,160,0.9);opacity:0;transform:scale(.2)}
+  .star.pop{animation:starPop 900ms cubic-bezier(.2,.95,.2,1) forwards}
+  @keyframes starPop{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.12)}100%{opacity:0;transform:scale(.9)}}
+
+  /* glowing halo */
+  .halo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86vmin;height:86vmin;border-radius:50%;pointer-events:none;opacity:0;filter:blur(36px);background:radial-gradient(circle at center, rgba(255,80,140,0.14), rgba(255,50,120,0) 55%);transition:opacity .45s}
+  .halo.on{opacity:1}
+
+  /* messages */
+  .msg{font-size:22px;opacity:0;transform:translateY(10px);transition:opacity .6s ease, transform .6s ease;text-align:center}
+  .msg.show{opacity:1;transform:translateY(0)}
+  .msg.big{font-size:30px;font-weight:800;letter-spacing:1px}
+
+  /* play button (visible if autoplay blocked) */
+  .playBtn{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:linear-gradient(180deg,#ff6b9f,#ff3a86);border:none;padding:12px 18px;border-radius:999px;color:#fff;font-weight:700;cursor:pointer;box-shadow:0 10px 30px rgba(255,60,110,0.18)}
+  .playBtn.hidden{display:none}
+
+  .hint{font-size:13px;color:rgba(255,255,255,0.6);margin-top:6px}
+
+  @media (max-width:520px){ .heart-box{transform:translateX(3vmin);width:86vmin;height:86vmin} .msg.big{font-size:20px} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="heart-row">
+      <div class="heart-box" id="heartBox">
+        <div class="halo" id="halo"></div>
+
+        <svg viewBox="-200 -200 640 640" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="g1" cx="50%" cy="40%">
+              <stop offset="0%" stop-color="#ff87a8"/>
+              <stop offset="60%" stop-color="#ff2d7f"/>
+              <stop offset="100%" stop-color="#d20045"/>
+            </radialGradient>
+          </defs>
+
+          <!-- neon stroke underneath (blurry) -->
+          <path id="neon" class="neonStroke" d="M60,-20 C120,-120 280,-70 280,40 C280,160 160,260 60,340 C-40,260 -160,160 -160,40 C-160,-70 40,-120 60,-20 Z"/>
+
+          <!-- clean fill (starts hidden, then fades in) -->
+          <path id="fill" class="fillPath" d="M60,-20 C120,-120 280,-70 280,40 C280,160 160,260 60,340 C-40,260 -160,160 -160,40 C-160,-70 40,-120 60,-20 Z"/>
+
+          <!-- three offset pencil-like strokes for outline (draw animation uses CSS) -->
+          <path id="s0" class="stroke s0 draw" d="M60,-20 C120,-120 280,-70 280,40 C280,160 160,260 60,340 C-40,260 -160,160 -160,40 C-160,-70 40,-120 60,-20 Z"/>
+          <path id="s1" class="stroke s1 draw" style="transform:translate(1px,1px)" d="M60,-20 C120,-120 280,-70 280,40 C280,160 160,260 60,340 C-40,260 -160,160 -160,40 C-160,-70 40,-120 60,-20 Z"/>
+          <path id="s2" class="stroke s2 draw" style="transform:translate(-1px,2px)" d="M60,-20 C120,-120 280,-70 280,40 C280,160 160,260 60,340 C-40,260 -160,160 -160,40 C-160,-70 40,-120 60,-20 Z"/>
+        </svg>
+
+        <div id="sparkRoot"></div>
+      </div>
+    </div>
+
+    <div class="msg" id="msg1">SENI SEVIYORUM</div>
+    <div class="msg big" id="msg2">BENIM GÜLÜM</div>
+    <div class="hint"> <code></code></div>
+  </div>
+
+  <button id="playBtn" class="playBtn hidden">Müziği Çal</button>
+  <audio id="bgm" src="sarki.mp3" preload="auto" loop></audio>
+
+<script>
+  const DRAW_DURATION_MS = 10000; // 10s çizim
+  const FILL_START_DELAY = 250;   // çizim bitince ne kadar bekle
+  const msg1 = document.getElementById('msg1');
+  const msg2 = document.getElementById('msg2');
+  const fill = document.getElementById('fill');
+  const neon = document.getElementById('neon');
+  const halo = document.getElementById('halo');
+  const sparkRoot = document.getElementById('sparkRoot');
+  const playBtn = document.getElementById('playBtn');
+  const audio = document.getElementById('bgm');
+
+  // ensure CSS animation duration matches desired draw length
+  document.querySelectorAll('.draw').forEach(el => { el.style.animationDuration = (DRAW_DURATION_MS/1000) + 's'; });
+
+  // try to autoplay (browser may block)
+  function tryAutoPlay(){ audio.play().then(()=>{
+      // autoplay succeeded
+      playBtn.classList.add('hidden');
+    }).catch(()=>{
+      // blocked -> show play button
+      playBtn.classList.remove('hidden');
+    });
+  }
+
+  // sequence
+  window.addEventListener('load', ()=>{
+    tryAutoPlay();
+    // after full draw + small buffer
+    setTimeout(()=>{
+      // reveal clean fill
+      fill.classList.add('show');
+      // neon on
+      neon.classList.add('on');
+      // halo glow
+      halo.classList.add('on');
+      // show texts
+      setTimeout(()=>{ msg1.classList.add('show'); }, 600);
+      setTimeout(()=>{ msg2.classList.add('show'); }, 1400);
+      // spawn stars
+      setTimeout(()=>{ spawnStars(18); let r=0; const iv = setInterval(()=>{ spawnStars(8+Math.floor(Math.random()*8)); r++; if(r>6) clearInterval(iv); }, 900); }, 900);
+    }, DRAW_DURATION_MS + FILL_START_DELAY);
+  });
+
+  // play button handler
+  playBtn.addEventListener('click', ()=>{ audio.play().then(()=> playBtn.classList.add('hidden')).catch(()=>{}); });
+
+  // ensure audio starts on first interaction as fallback
+  ['click','touchstart','keydown'].forEach(ev=> window.addEventListener(ev, ()=>{ audio.play().catch(()=>{}); }, {once:true}));
+
+  function spawnStars(n){
+    const box = document.getElementById('heartBox');
+    for(let i=0;i<n;i++){
+      const s = document.createElement('div');
+      s.className = 'star';
+      const left = 30 + Math.random()*40; const top = 28 + Math.random()*44;
+      s.style.left = left + '%'; s.style.top = top + '%';
+      sparkRoot.appendChild(s);
+      setTimeout(()=> s.classList.add('pop'), 60 + Math.random()*700);
+      setTimeout(()=>{ try{ s.remove() }catch(e){} }, 1200 + Math.random()*900);
+    }
+  }
+</script>
+</body>
+</html>
